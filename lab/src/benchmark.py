@@ -1,16 +1,18 @@
 from __future__ import annotations
 
+import argparse
 import json
 import unicodedata
 from dataclasses import dataclass, replace
 from pathlib import Path
 from statistics import mean
 from tempfile import TemporaryDirectory
+from time import perf_counter
 from typing import Any
 
 from agent_advanced import AdvancedAgent
 from agent_baseline import BaselineAgent
-from config import load_config
+from config import LabConfig, load_config
 from memory_store import estimate_tokens
 
 
@@ -99,8 +101,41 @@ def format_rows(rows: list[BenchmarkRow]) -> str:
     return "\n".join(lines)
 
 
+def run_live_comparison(config: LabConfig) -> None:
+    """Compare both agents on an isolated, synthetic two-turn conversation."""
+    print(f"## Bonus B3 ({config.model.provider}, {config.model.model_name})")
+    print("| Agent | Mode | Fresh-thread recall | Estimated prompt tokens | Provider input tokens | Seconds |")
+    print("|---|---|---:|---:|---:|---:|")
+    expected = ["Mai Anh", "Quy Nhơn"]
+    with TemporaryDirectory(prefix="memory-lab-live-") as state_dir:
+        for agent_type, label in ((BaselineAgent, "Baseline"), (AdvancedAgent, "Advanced")):
+            for mode in ("offline", "live"):
+                isolated = replace(config, state_dir=Path(state_dir) / f"{label}-{mode}")
+                agent = agent_type(isolated, force_offline=mode == "offline")
+                start = perf_counter()
+                learned = agent.reply("demo", "learn", "Mình tên là Mai Anh. Mình đang sống ở Quy Nhơn.")
+                recall = agent.reply("demo", "recall", "Mình tên gì và đang sống ở đâu?")
+                elapsed = perf_counter() - start
+                if learned["mode"] != mode or recall["mode"] != mode:
+                    raise RuntimeError(f"The {mode} path was not selected.")
+                estimated = agent.prompt_token_usage("learn") + agent.prompt_token_usage("recall")
+                token_counts = [turn.get("provider_input_tokens") for turn in (learned, recall)]
+                actual = sum(token_counts) if all(count is not None for count in token_counts) else None
+                score = recall_points(recall["response"], expected)
+                print(f"| {label} | {mode} | {score:.1f} | {estimated} | "
+                      f"{actual if actual is not None else '—'} | {elapsed:.2f} |")
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Compare memory systems on the lab datasets.")
+    parser.add_argument("--live", action="store_true", help="Run the optional synthetic offline/live comparison.")
+    args = parser.parse_args()
     config = load_config(Path(__file__).resolve().parents[2])
+    if args.live:
+        if not config.live_mode:
+            parser.error("--live needs a configured LLM_PROVIDER and LAB_FORCE_OFFLINE=0")
+        run_live_comparison(config)
+        return
     suites = (
         ("Standard", "conversations.json"),
         ("Long-Context Stress", "advanced_long_context.json"),

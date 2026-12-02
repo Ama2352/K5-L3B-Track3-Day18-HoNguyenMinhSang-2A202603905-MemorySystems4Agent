@@ -195,6 +195,69 @@ def parse_profile(text: str) -> dict[str, str]:
     return facts
 
 
+_TENTATIVE = re.compile(
+    r"\b(?:có lẽ|có thể|hình như|chắc là|chưa chắc|mình đoán)\b",
+    re.IGNORECASE,
+)
+_LAST_SEEN = re.compile(r"<!-- last-seen ([a-z_]+) (-?\d+) -->")
+
+
+def confident_profile_updates(message: str, threshold: float) -> dict[str, str]:
+    """Treat direct statements as stronger evidence than hedged statements."""
+    updates = {}
+    for sentence in split_sentences(message):
+        score = 0.45 if _TENTATIVE.search(sentence) else 0.95
+        if score >= threshold:
+            updates.update(extract_profile_updates(sentence))
+    return updates
+
+
+def update_profile_text(
+    text: str, updates: dict[str, str], *, now: int, ttl_seconds: int,
+) -> str:
+    """Expire only timestamped facts and refresh dates only on confirmation."""
+    facts = parse_profile(text)
+    seen = {}
+    for line in text.splitlines():
+        marker = _LAST_SEEN.fullmatch(line)
+        if marker and marker[1] in facts:
+            seen[marker[1]] = int(marker[2])
+
+    updated = {
+        key: value for key, value in facts.items()
+        if not ttl_seconds or key not in seen or now - seen[key] < ttl_seconds
+    }
+    updated.update(updates)
+    timestamps = {key: stamp for key, stamp in seen.items() if key in updated}
+    if ttl_seconds:
+        timestamps.update(dict.fromkeys(updates, now))
+    else:
+        for key in updates:
+            timestamps.pop(key, None)
+    if updated == facts and timestamps == seen:
+        return text
+
+    notes = [
+        line for line in text.splitlines()
+        if line.strip() and line != "# User" and not parse_profile(line)
+        and not _LAST_SEEN.fullmatch(line)
+    ]
+    if not updated and not notes:
+        return ""
+    lines = ["# User", "", *profile_lines(updated)]
+    if notes:
+        lines.extend(["", *notes])
+    if timestamps:
+        lines.append("")
+        lines.extend(f"<!-- last-seen {key} {timestamps[key]} -->" for key in updated if key in timestamps)
+    return "\n".join(lines) + "\n"
+
+
+def profile_context_text(text: str) -> str:
+    """Keep decay bookkeeping out of prompts."""
+    return "".join(line for line in text.splitlines(keepends=True) if not _LAST_SEEN.fullmatch(line.rstrip()))
+
+
 def summarize_messages(messages: list[dict[str, str]], max_items: int = 6) -> str:
     """Keep stable user facts and short excerpts from recent older turns."""
     facts = {}
