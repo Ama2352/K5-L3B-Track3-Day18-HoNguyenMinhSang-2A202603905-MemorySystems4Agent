@@ -1,10 +1,11 @@
 # Báo cáo cá nhân — Day18 Track3: Memory Systems for AI Agent
 
-## Thông tin và tái hiện
+## Thông tin và cách tái hiện
 
-- Họ và tên ghi theo repo là Ho Nguyen Minh Sang. MSSV `2A202603905`.
-- Repo `Ama2352/K5-L3B-Track3-Day18-HoNguyenMinhSang-2A202603905-MemorySystems4Agent`, giữ tên theo xác nhận của người học. Commit chứa code, benchmark và test cá nhân đã chạy là `20e8e8daff48275de05d345ce7c7fffa5ab0349e`. Log nằm trong commit CP5. [Repo GitHub](https://github.com/Ama2352/K5-L3B-Track3-Day18-HoNguyenMinhSang-2A202603905-MemorySystems4Agent)
-- Môi trường Windows 11, Python 3.13.5, pytest 8.4.2, python-dotenv 1.0.1 và tabulate 0.9.0. Benchmark ép offline, dùng ngưỡng compact mặc định 600 token ước lượng và giữ 4 message gần nhất.
+- **Họ và tên** ...
+- **MSSV** ...
+- **Link repo và commit code đã chạy** Commit `20e8e8daff48275de05d345ce7c7fffa5ab0349e`. [Repo GitHub](https://github.com/Ama2352/K5-L3B-Track3-Day18-HoNguyenMinhSang-2A202603905-MemorySystems4Agent)
+- **Python, hệ điều hành, lệnh cài đặt và chạy** Windows 11, Python 3.13.5, pytest 8.4.2, python-dotenv 1.0.1 và tabulate 0.9.0. Benchmark ép offline, dùng ngưỡng compact mặc định 600 token ước lượng và giữ 4 message gần nhất.
 
 ```powershell
 python -m venv .venv
@@ -17,7 +18,7 @@ python -m venv .venv
 .venv/Scripts/python.exe lab/src/benchmark.py
 ```
 
-## Thiết kế bộ nhớ
+## Thiết kế CP1–CP3
 
 - **Short-term.** `BaselineAgent._reply_offline` lưu message theo cặp user và thread, rồi đọc các lượt của user trong thread khi cần recall. Advanced dùng các message gần nhất cùng bản tóm tắt và hồ sơ. Counter lấy tổng theo tên thread đã truyền vào API.
 - **Persistent.** `UserProfileStore` dùng mã hex UTF-8 chữ thường cho ID thư mục để phân biệt cả hai ID chỉ khác chữ hoa/thường trên Windows. Đường dẫn hồ sơ phải ở đúng vị trí và không được trỏ qua liên kết. File Markdown chứa một dòng cho mỗi fact, ghi vào file tạm trước khi thay bản cũ. `extract_profile_updates` nhận diện lời khẳng định, bỏ câu hỏi và bỏ phần phủ định hoặc nhiễu. Lời đính chính thay dòng cùng trường. Khi trả lời, hồ sơ trên đĩa được ưu tiên nếu một thread khác đã cập nhật fact mà summary chưa biết.
@@ -25,7 +26,7 @@ python -m venv .venv
 
 [Lưu hồ sơ và compact](../../lab/src/memory_store.py) · [Baseline](../../lab/src/agent_baseline.py) · [Advanced](../../lab/src/agent_advanced.py)
 
-## Benchmark CP4
+## Hai bảng benchmark CP4
 
 Python cộng token bằng `ceil(số ký tự sau chuẩn hóa NFC và khoảng trắng / 4)`. Agent tokens chỉ cộng user và assistant một lần mỗi lượt. Prompt tokens cộng ngữ cảnh mỗi lượt, gồm lịch sử của Baseline hoặc hồ sơ, summary và recent của Advanced. Tin user hiện tại được tính một lần trong ngữ cảnh. Cả hai tổng và số compaction đều bao gồm lượt recall.
 
@@ -33,21 +34,21 @@ Recall chuẩn hóa NFC và `casefold()` rồi cho `1` nếu có đủ chuỗi m
 
 Mỗi agent và suite dùng thư mục state tạm mới. Hai agent nhận cùng thứ tự lượt. Sau mỗi conversation, runner hỏi recall ngay và tạo một thread mới cho từng câu. Profile giữ lại trong cùng suite để user có thể tích lũy fact qua nhiều conversation. Hai lần chạy cho output giống nhau từng byte. [Runner](../../lab/src/benchmark.py) · [Log benchmark](../../lab/results/benchmark.txt)
 
-## Standard (10 conversations, 101 turns, 14 recall questions)
+### Standard (10 conversations, 101 turns, 14 recall questions)
 
 | Agent | Agent tokens only | Prompt tokens processed | Cross-session recall | Response quality | Memory growth (bytes) | Compactions |
 |---|---:|---:|---:|---:|---:|---:|
 | Baseline | 2326 | 10815 | 0.0000 | 0.00 | 0 | 0 |
 | Advanced | 2491 | 18878 | 1.0000 | 5.00 | 417 | 0 |
 
-## Long-Context Stress (1 conversations, 16 turns, 3 recall questions)
+### Long-Context Stress (1 conversations, 16 turns, 3 recall questions)
 
 | Agent | Agent tokens only | Prompt tokens processed | Cross-session recall | Response quality | Memory growth (bytes) | Compactions |
 |---|---:|---:|---:|---:|---:|---:|
 | Baseline | 2544 | 21274 | 0.0000 | 0.00 | 0 | 0 |
 | Advanced | 2621 | 8933 | 1.0000 | 4.67 | 399 | 10 |
 
-## Phân tích và kiểm thử
+## Phân tích và test CP5
 
 - **Hội thoại ngắn.** Standard không nén lần nào. Advanced tốn thêm 8.063 prompt token, khoảng 74,6%, so với Baseline. Hồ sơ được đọc vào prompt nhiều lần, đổi lại Advanced trả lời được 14/14 câu recall ở thread mới. Baseline chỉ tìm fact trong thread hiện tại.
 - **Hội thoại dài.** Stress nén 10 lần, giảm từ 21.274 xuống 8.933 prompt token, khoảng 58,0%. Advanced vẫn trả lời đủ 3/3 câu recall. Agent tokens tăng 77 vì câu trả lời recall mang nhiều thông tin hơn. Test dài dùng cùng nội dung và so cả hai bộ đếm để kiểm tra hiệu quả của compact với lượng token hội thoại bằng nhau.
@@ -57,25 +58,33 @@ Mỗi agent và suite dùng thư mục state tạm mới. Hai agent nhận cùng
 
 [Test cá nhân](../../lab/tests/student/test_agents.py) · [Log core](../../lab/results/pytest-core.txt) · [Log test cá nhân](../../lab/results/pytest-student.txt)
 
-## Bonus và đối chiếu rubric
+## Bonus và tự đánh giá
 
-| Tiêu chí | Điểm kỹ thuật tự đối chiếu | Bằng chứng |
+| Tiêu chí | Điểm tự chấm | Bằng chứng |
 |---|---:|---|
-| C1 — Estimator | 5/5 | Chuẩn hóa và dùng chung trong cả hai agent. |
-| C2 — CRUD hồ sơ | 10/10 | Kiểm tra đọc lại, sửa một lần, cách ly và đường dẫn. |
-| C3 — Compact | 15/15 | Giữ recent, kế thừa fact và giảm prompt ở Stress. |
-| C4 — Baseline | 10/10 | Nhớ trong thread và có counter, không tạo hồ sơ. |
-| C5 — Persistent recall | 15/15 | Recall sau khi tạo instance mới và tính hồ sơ trong prompt. |
-| C6 — Correction và tách user | 10/10 | Test correction, nhiễu, câu hỏi và user độc lập. |
-| C7 — Chỉ số | 10/10 | Sáu chỉ số, quality có công thức, recall chuẩn hóa. |
-| C8 — Giao thức | 10/10 | Test spy, hai suite và hai lần chạy trên state sạch. |
-| C9 — Test cá nhân | 5/5 | Bốn test có assertion hành vi cùng log. |
-| C10 — Báo cáo và bằng chứng | 10/10 | Hai bảng, phân tích, log thật và hướng dẫn tái hiện. |
+| C1 — Estimator | .../5 | Chuẩn hóa và dùng chung trong cả hai agent. |
+| C2 — CRUD hồ sơ | .../10 | Kiểm tra đọc lại, sửa một lần, cách ly và đường dẫn. |
+| C3 — Compact | .../15 | Giữ recent, kế thừa fact và giảm prompt ở Stress. |
+| C4 — Baseline | .../10 | Nhớ trong thread và có counter, không tạo hồ sơ. |
+| C5 — Persistent recall | .../15 | Recall sau khi tạo instance mới và tính hồ sơ trong prompt. |
+| C6 — Correction và tách user | .../10 | Test correction, nhiễu, câu hỏi và user độc lập. |
+| C7 — Chỉ số | .../10 | Sáu chỉ số, quality có công thức, recall chuẩn hóa. |
+| C8 — Giao thức | .../10 | Test spy, hai suite và hai lần chạy trên state sạch. |
+| C9 — Test cá nhân | .../5 | Bốn test có assertion hành vi cùng log. |
+| C10 — Báo cáo và bằng chứng | .../10 | Hai bảng, phân tích, log thật và hướng dẫn tái hiện. |
 
-Đối chiếu kỹ thuật dự kiến `100/100`. Bonus B1–B3 `0/10` vì chưa thực hiện. Điểm và tính hợp lệ khi nộp do coach/TA xác nhận. [Rubric](../../docs/RUBRIC.md)
+- **Tổng điểm bắt buộc C1–C10** .../100
+- **Bonus B1–B3** 0/10. Không thực hiện.
+- **Phần còn thiếu** ...
 
-## AI, nguồn và phần cần tự kiểm chứng
+[Rubric](../../docs/RUBRIC.md)
 
-Codex triển khai scaffold CP1–CP5, viết bốn test, chạy checker và benchmark, rồi soạn báo cáo theo yêu cầu của người học. Nguồn sử dụng gồm hợp đồng phép đo, hướng dẫn checkpoint, helper tiếng Việt và test có sẵn trong repo. Các log đính kèm là kết quả chạy thực tế của Codex. Phần người học tự kiểm chứng và giải thích khi vấn đáp còn cần xác nhận. Quy định lab giới hạn AI ở hỗ trợ kiến thức, gợi ý code và chẩn đoán lỗi, nên cần đối chiếu với coach trước khi dùng bản do Codex triển khai để nộp.
+## AI, tài liệu tham khảo và khó khăn
+
+Codex triển khai scaffold CP1–CP5, viết bốn test, chạy checker và benchmark, rồi soạn báo cáo theo yêu cầu của người học. Nguồn sử dụng gồm hợp đồng phép đo, hướng dẫn checkpoint, helper tiếng Việt và test có sẵn trong repo. Các log đính kèm là kết quả chạy thực tế của Codex. Quy định lab giới hạn AI ở hỗ trợ kiến thức, gợi ý code và chẩn đoán lỗi, nên cần đối chiếu với coach trước khi dùng bản do Codex triển khai để nộp.
+
+- **Cách mình tự kiểm chứng và kết quả** ...
+- **Khó khăn mình gặp khi thực hành** ...
+- **Quyết định thiết kế mình có thể giải thích** ...
 
 [Hợp đồng phép đo](../../docs/contracts.md) · [Hướng dẫn nộp](../../docs/SUBMISSION.md) · [Quy định](../../docs/RULES.md)
