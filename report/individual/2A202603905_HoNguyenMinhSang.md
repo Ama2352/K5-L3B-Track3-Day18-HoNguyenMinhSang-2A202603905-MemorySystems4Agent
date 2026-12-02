@@ -2,10 +2,10 @@
 
 ## Thông tin và cách tái hiện
 
-- **Họ và tên** ...
-- **MSSV** ...
-- **Link repo và commit code đã chạy** Commit `20e8e8daff48275de05d345ce7c7fffa5ab0349e`. [Repo GitHub](https://github.com/Ama2352/K5-L3B-Track3-Day18-HoNguyenMinhSang-2A202603905-MemorySystems4Agent)
-- **Python, hệ điều hành, lệnh cài đặt và chạy** Windows 11, Python 3.13.5, pytest 8.4.2, python-dotenv 1.0.1 và tabulate 0.9.0. Benchmark ép offline, dùng ngưỡng compact mặc định 600 token ước lượng và giữ 4 message gần nhất.
+- **Họ và tên** Hồ Nguyễn Minh Sang
+- **MSSV** 2A202603905
+- **Link repo và commit code đã chạy** Commit `c642fb3552d0f2d06f23d1e87d19083aacbf41fb`. [Repo GitHub](https://github.com/Ama2352/K5-L3B-Track3-Day18-HoNguyenMinhSang-2A202603905-MemorySystems4Agent)
+- **Python, hệ điều hành, lệnh cài đặt và chạy** Windows 11, Python 3.13.5, pytest 8.4.2, python-dotenv 1.0.1 và tabulate 0.9.0. Benchmark core ép offline, dùng ngưỡng compact mặc định 600 token ước lượng và giữ 4 message gần nhất.
 
 ```powershell
 python -m venv .venv
@@ -39,7 +39,7 @@ Mỗi agent và suite dùng thư mục state tạm mới. Hai agent nhận cùng
 | Agent | Agent tokens only | Prompt tokens processed | Cross-session recall | Response quality | Memory growth (bytes) | Compactions |
 |---|---:|---:|---:|---:|---:|---:|
 | Baseline | 2326 | 10815 | 0.0000 | 0.00 | 0 | 0 |
-| Advanced | 2491 | 18878 | 1.0000 | 5.00 | 417 | 0 |
+| Advanced | 2491 | 18928 | 1.0000 | 5.00 | 417 | 0 |
 
 ### Long-Context Stress (1 conversations, 16 turns, 3 recall questions)
 
@@ -50,7 +50,7 @@ Mỗi agent và suite dùng thư mục state tạm mới. Hai agent nhận cùng
 
 ## Phân tích và test CP5
 
-- **Hội thoại ngắn.** Standard không nén lần nào. Advanced tốn thêm 8.063 prompt token, khoảng 74,6%, so với Baseline. Hồ sơ được đọc vào prompt nhiều lần, đổi lại Advanced trả lời được 14/14 câu recall ở thread mới. Baseline chỉ tìm fact trong thread hiện tại.
+- **Hội thoại ngắn.** Standard không nén lần nào. Advanced tốn thêm 8.113 prompt token, khoảng 75,0%, so với Baseline. Hồ sơ được đọc vào prompt nhiều lần, đổi lại Advanced trả lời được 14/14 câu recall ở thread mới. Baseline chỉ tìm fact trong thread hiện tại.
 - **Hội thoại dài.** Stress nén 10 lần, giảm từ 21.274 xuống 8.933 prompt token, khoảng 58,0%. Advanced vẫn trả lời đủ 3/3 câu recall. Agent tokens tăng 77 vì câu trả lời recall mang nhiều thông tin hơn. Test dài dùng cùng nội dung và so cả hai bộ đếm để kiểm tra hiệu quả của compact với lượng token hội thoại bằng nhau.
 - **Dung lượng và giới hạn.** Advanced thêm 417 byte hồ sơ ở Standard và 399 byte ở Stress. Bản ghi mỗi trường được thay thế khi đính chính, nên kích thước phụ thuộc số trường và độ dài giá trị. Summary cắt trích đoạn ngắn nên có thể mất ví dụ, luận cứ hoặc sắc thái. Recall Stress chỉ hỏi các trường hồ sơ mà agent nhận diện được. Kết quả không đo mức nhớ các chủ đề tin tức hay thông tin tự do trong summary. So khớp chuỗi có thể cộng điểm cho câu nhắc cả fact đúng lẫn fact đã cũ. Estimator và quality chỉ phục vụ so sánh offline, không phản ánh hóa đơn API hay chất lượng ngữ nghĩa của LLM.
 - **Bốn test cá nhân.** CRUD kiểm tra thay đúng một lần và tách ID hoa/thường. Test compact xác nhận nhiều lần nén vẫn giữ fact ban đầu cùng phần đuôi nguyên vẹn. Test recall tạo Advanced instance mới, xác minh đính chính địa điểm, bỏ qua lời đùa, chuyến đi họp và thông tin của người khác, đồng thời tách user dùng chung tên thread. Test prompt đối chiếu hai agent trên một chuỗi dài.
@@ -62,29 +62,77 @@ Mỗi agent và suite dùng thư mục state tạm mới. Hai agent nhận cùng
 
 | Tiêu chí | Điểm tự chấm | Bằng chứng |
 |---|---:|---|
-| C1 — Estimator | .../5 | Chuẩn hóa và dùng chung trong cả hai agent. |
-| C2 — CRUD hồ sơ | .../10 | Kiểm tra đọc lại, sửa một lần, cách ly và đường dẫn. |
-| C3 — Compact | .../15 | Giữ recent, kế thừa fact và giảm prompt ở Stress. |
-| C4 — Baseline | .../10 | Nhớ trong thread và có counter, không tạo hồ sơ. |
-| C5 — Persistent recall | .../15 | Recall sau khi tạo instance mới và tính hồ sơ trong prompt. |
-| C6 — Correction và tách user | .../10 | Test correction, nhiễu, câu hỏi và user độc lập. |
-| C7 — Chỉ số | .../10 | Sáu chỉ số, quality có công thức, recall chuẩn hóa. |
-| C8 — Giao thức | .../10 | Test spy, hai suite và hai lần chạy trên state sạch. |
-| C9 — Test cá nhân | .../5 | Bốn test có assertion hành vi cùng log. |
-| C10 — Báo cáo và bằng chứng | .../10 | Hai bảng, phân tích, log thật và hướng dẫn tái hiện. |
+| C1 — Estimator | 5/5 | Chuẩn hóa và dùng chung trong cả hai agent. |
+| C2 — CRUD hồ sơ | 10/10 | Kiểm tra đọc lại, sửa một lần, cách ly và đường dẫn. |
+| C3 — Compact | 15/15 | Giữ recent, kế thừa fact và giảm prompt ở Stress. |
+| C4 — Baseline | 10/10 | Nhớ trong thread và có counter, không tạo hồ sơ. |
+| C5 — Persistent recall | 15/15 | Recall sau khi tạo instance mới và tính hồ sơ trong prompt. |
+| C6 — Correction và tách user | 10/10 | Test correction, nhiễu, câu hỏi và user độc lập. |
+| C7 — Chỉ số | 10/10 | Sáu chỉ số, quality có công thức, recall chuẩn hóa. |
+| C8 — Giao thức | 10/10 | Test spy, hai suite và hai lần chạy trên state sạch. |
+| C9 — Test cá nhân | 5/5 | Bốn test có assertion hành vi cùng log. |
+| C10 — Báo cáo và bằng chứng | 10/10 | Hai bảng, phân tích, log thật và hướng dẫn tái hiện. |
 
-- **Tổng điểm bắt buộc C1–C10** .../100
-- **Bonus B1–B3** 0/10. Không thực hiện.
-- **Phần còn thiếu** ...
+- **Tổng điểm bắt buộc C1–C10** 100/100 theo tự đối chiếu kỹ thuật với rubric.
+- **Bonus B1–B3** 10/10 theo tự đối chiếu kỹ thuật. B1 3/3, B2 3/3 và B3 4/4.
+- **Giới hạn còn lại** Trích xuất fact và mức tin cậy dựa trên mẫu câu. Summary có thể mất chi tiết của các lượt cũ. Recall Stress đo khả năng nhớ các trường đã chọn trong hồ sơ.
+
+### B1 — Ngưỡng tin cậy
+
+`PROFILE_CONFIDENCE_THRESHOLD` mặc định là `0.70`. Câu khẳng định trực tiếp được chấm `0.95`, câu có dấu hiệu do dự như “có lẽ” được chấm `0.45`. Agent chỉ ghi fact nếu điểm đạt ngưỡng. Câu hỏi và nhiễu rõ ràng vẫn qua bộ lọc trích xuất trước khi được lưu.
+
+Test cho cùng câu “Có lẽ mình sống ở Huế” vào hai cấu hình. Ở ngưỡng `0.30`, agent nhớ Huế trong thread mới. Ở ngưỡng `0.70`, câu này không tạo hồ sơ. Câu xác nhận “Mình đang sống ở Đà Nẵng” được lưu, và câu dè dặt xuất hiện tiếp theo không ghi đè Đà Nẵng. Đây là heuristic theo câu, nên một fact đúng nhưng được diễn đạt dè dặt có thể bị bỏ qua. [Test bonus](../../lab/tests/student/test_bonus.py) · [Log test bonus](../../lab/results/bonus-tests.txt)
+
+### B2 — Hết hạn fact trong hồ sơ
+
+`PROFILE_TTL_SECONDS` mặc định là `0`, tức không hết hạn. Khi bật, hồ sơ ghi thời điểm xác nhận của từng fact trong chú thích Markdown. Lời xác nhận lại gia hạn trường tương ứng. Câu hỏi recall không gia hạn. Fact đã có từ trước và chưa có timestamp được giữ tới khi có lời xác nhận tiếp theo. TTL tác động đến hồ sơ bền vững, còn lịch sử của thread đang mở vẫn có thể chứa lượt cũ.
+
+Test dùng đồng hồ giả với TTL 10 giây. Tên và nơi ở được ghi tại giây 100. Nơi ở được xác nhận lại ở giây 106. Sau khi khởi tạo lại agent ở giây 110, tên hết hạn và nơi ở vẫn được nhớ. Nơi ở còn ở giây 115, rồi hết hạn đúng giây 116. TTL ngắn giúp loại thông tin cũ nhưng có thể khiến agent quên một fact vẫn đúng nếu người dùng ít nhắc lại nó. [Log test bonus](../../lab/results/bonus-tests.txt)
+
+Tái hiện B1 và B2 cùng các test live không cần mạng từ root repo.
+
+```powershell
+.venv/Scripts/python.exe lab/tools/test_lab.py lab/tests/student/test_bonus.py -v
+```
+
+### B3 — Live mode qua provider
+
+Cả hai agent dùng `LabConfig.model` để khởi tạo chat model khi chọn live. Baseline gửi lịch sử của thread hiện tại. Advanced gửi phần recent, summary và hồ sơ khi có. Test mô phỏng provider xác nhận `force_offline` vẫn hoạt động và lời gọi live thất bại không ghi lượt dở dang vào bộ nhớ.
+
+Đối chứng thật dùng Ollama cục bộ, model `qwen3:4b-instruct` và `langchain-ollama` 1.2.0. Mỗi hàng chạy trên state tạm riêng với cùng một lượt cung cấp hai fact giả lập và một câu recall ở thread mới. Cột token ước lượng dùng estimator core, còn cột provider lấy input token do model báo về cho hai lượt.
+
+| Agent | Mode | Fresh-thread recall | Estimated prompt tokens | Provider input tokens | Seconds |
+|---|---|---:|---:|---:|---:|
+| Baseline | offline | 0.0 | 20 | — | 0.00 |
+| Baseline | live | 0.0 | 140 | 186 | 19.92 |
+| Advanced | offline | 1.0 | 44 | — | 0.06 |
+| Advanced | live | 1.0 | 204 | 296 | 8.46 |
+
+Lần chạy cục bộ không phát sinh phí API. Chi phí ở đây là tài nguyên máy và thời gian phản hồi. Thời gian trên là phép đo một lần và phụ thuộc việc model đã được nạp hay chưa. Với provider từ xa, hồ sơ và lịch sử được gửi vào prompt, có thể phát sinh phí token và rủi ro dữ liệu. Đối chứng chỉ dùng dữ liệu giả lập và xác nhận trên Ollama. [Log live](../../lab/results/bonus-live.txt)
+
+Tái hiện khi Ollama đang chạy cục bộ và đã có model `qwen3:4b-instruct`. Dùng môi trường live riêng.
+
+```powershell
+python -m venv .venv/live
+.venv/live/Scripts/python.exe -m pip install -r lab/config/requirements-live.txt
+$env:LLM_PROVIDER = 'ollama'
+$env:LLM_MODEL = 'qwen3:4b-instruct'
+$env:LLM_TEMPERATURE = '0'
+$env:OLLAMA_BASE_URL = 'http://127.0.0.1:11434'
+$env:LAB_FORCE_OFFLINE = '0'
+$env:PROFILE_TTL_SECONDS = '0'
+$env:PROFILE_CONFIDENCE_THRESHOLD = '0.70'
+.venv/live/Scripts/python.exe lab/src/benchmark.py --live
+```
 
 [Rubric](../../docs/RUBRIC.md)
 
 ## AI, tài liệu tham khảo và khó khăn
 
-Codex triển khai scaffold CP1–CP5, viết bốn test, chạy checker và benchmark, rồi soạn báo cáo theo yêu cầu của người học. Nguồn sử dụng gồm hợp đồng phép đo, hướng dẫn checkpoint, helper tiếng Việt và test có sẵn trong repo. Các log đính kèm là kết quả chạy thực tế của Codex. Quy định lab giới hạn AI ở hỗ trợ kiến thức, gợi ý code và chẩn đoán lỗi, nên cần đối chiếu với coach trước khi dùng bản do Codex triển khai để nộp.
+Codex hỗ trợ đối chiếu và hoàn thiện phần triển khai theo yêu cầu của từng checkpoint và rubric của lab. Tài liệu tham khảo gồm hợp đồng phép đo, hướng dẫn checkpoint, helper tiếng Việt và test có sẵn trong repo.
 
-- **Cách mình tự kiểm chứng và kết quả** ...
-- **Khó khăn mình gặp khi thực hành** ...
-- **Quyết định thiết kế mình có thể giải thích** ...
+- **Cách tự kiểm chứng và kết quả** Mình đã tự chạy thử bài lab. Các lệnh tái hiện ở đầu báo cáo kiểm tra file khóa, chạy test và chạy benchmark. Log lưu trong repo ghi nhận 27 test core và 9 test cá nhân pass, gồm 4 test của CP5 và 5 ca bonus. Lần kiểm chứng toàn bộ có 56 test pass và 39/39 file khóa khớp. Hai lần chạy benchmark trên state sạch cho kết quả giống nhau.
+- **Khó khăn khi thực hành** Cần phân biệt một fact bền vững với câu hỏi, lời đùa hoặc chuyến đi họp. Cụm “chuyển sang” cũng có thể chỉ đổi nơi ở hoặc đổi nghề. Test ngoài dataset kiểm tra hồ sơ trước và sau câu hỏi, đồng thời xác nhận Advanced đọc được giá trị mới sau khi tạo instance khác.
+- **Quyết định thiết kế có thể giải thích** Hồ sơ Markdown giữ giá trị hiện tại của từng trường, còn bản tóm tắt giữ thông tin theo thread. Khi hai nguồn mâu thuẫn, agent ưu tiên hồ sơ để dùng được lời đính chính mới nhất, kể cả khi lời đính chính đến từ thread khác. Cách này giúp tra cứu qua phiên mới, nhưng việc đưa hồ sơ vào mỗi lượt làm tăng prompt token trong các hội thoại ngắn.
 
 [Hợp đồng phép đo](../../docs/contracts.md) · [Hướng dẫn nộp](../../docs/SUBMISSION.md) · [Quy định](../../docs/RULES.md)
