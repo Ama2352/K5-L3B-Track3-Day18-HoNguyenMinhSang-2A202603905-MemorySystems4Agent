@@ -78,7 +78,16 @@ class UserProfileStore:
 _SELF = r"(?:mình|tôi|em|tớ)"
 _QUESTION = re.compile(
     r"\?|^(?:nếu|giả sử|có phải|đâu|tại sao|nhắc lại|tóm tắt|cho mình biết)\b|"
-    r"\b(?:là gì|ở đâu|tên gì|làm gì|con gì|phải không|như thế nào|muốn hỏi)\b",
+    r"\b(?:là gì|ở đâu|tên gì|làm gì|con gì|phải không|đúng không|như thế nào|muốn hỏi)\b",
+    re.IGNORECASE,
+)
+_OTHER_OWNER = re.compile(
+    r"\b(?:bạn|anh|chị|con|đồng nghiệp|người yêu|sếp|bố|mẹ|chồng|vợ)\s+(?:của\s+)?$",
+    re.IGNORECASE,
+)
+_JOKE = re.compile(r"\b(?:đùa thôi|đùa rằng|nói đùa|chỉ là câu đùa)\b", re.IGNORECASE)
+_TEMPORARY_VISIT = re.compile(
+    r"\b(?:để\s+(?:đi\s+)?họp|đi họp|công tác|du lịch|dự hội)\b",
     re.IGNORECASE,
 )
 _CLAUSE_BREAK = re.compile(
@@ -92,6 +101,7 @@ _ASSERTIONS = {
     "location": (
         rf"\b(?:{_SELF}\s+(?:(?:hiện(?: tại)?|đang|vẫn|đã)\s+)*"
         rf"(?:chuyển\s+(?:sang|đến|về)\s+)?(?:sống\s+(?:ở|tại)|ở)|"
+        rf"{_SELF}\s+(?:đã\s+)?chuyển\s+(?:đến|về)|"
         rf"hiện(?: tại)?\s+(?:{_SELF}\s+)?ở|"
         rf"nơi ở(?: hiện tại)?(?: của {_SELF})?\s+(?:là|đã cập nhật từ .+? sang))\s+"
     ),
@@ -112,44 +122,62 @@ _ASSERTIONS = {
 _ASSERTIONS = {key: re.compile(pattern, re.IGNORECASE) for key, pattern in _ASSERTIONS.items()}
 
 
+def _asserted_value(key: str, following: str) -> str:
+    if key == "location":
+        locations = find_known_locations(following)
+        if locations and locations[0][1] == 0:
+            location = locations[0][0]
+            clause = re.split(r"[,;.!]", following[len(location):], maxsplit=1)[0]
+            return "" if _TEMPORARY_VISIT.search(clause) else location
+        following = re.split(r"\s+(?:trong|từ|được|vài|cùng)\s+", following, maxsplit=1)[0]
+        if _TEMPORARY_VISIT.search(following.split(",", maxsplit=1)[0]):
+            return ""
+    if key in {"response_style", "interests"}:
+        return re.split(r"[.!;]|\s+(?:khi|hơn là|nhưng)\s+", following, maxsplit=1)[0]
+    return _CLAUSE_BREAK.split(following, maxsplit=1)[0]
+
+
 def extract_profile_updates(message: str) -> dict[str, str]:
     """Extract positive first-person assertions and explicit corrections."""
     updates = {}
     for sentence in split_sentences(message):
         if _QUESTION.search(sentence):
             continue
-        for key, pattern in _ASSERTIONS.items():
-            for match in pattern.finditer(sentence):
-                following = sentence[match.end():]
-                if key == "location":
-                    # Keep dotted city names intact and prefer a known canonical spelling.
-                    locations = find_known_locations(following)
-                    if locations and locations[0][1] == 0:
-                        value = locations[0][0]
-                    else:
-                        value = re.split(r"\s+(?:trong|từ|được|vài|cùng)\s+", following, maxsplit=1)[0]
-                        value = _CLAUSE_BREAK.split(value, maxsplit=1)[0]
-                elif key in {"response_style", "interests"}:
-                    value = re.split(r"[.!;]|\s+(?:khi|hơn là|nhưng)\s+", following, maxsplit=1)[0]
-                else:
-                    value = _CLAUSE_BREAK.split(following, maxsplit=1)[0]
-                value = value.strip(" \t,.:!?")
-                if not value or len(value) > 150:
+        assertions = sorted(
+            (match.start(), key, match)
+            for key, pattern in _ASSERTIONS.items()
+            for match in pattern.finditer(sentence)
+        )
+        for start, key, match in assertions:
+            cue = match.group().casefold()
+            preceding = sentence[:start]
+            following = sentence[match.end():]
+            if _OTHER_OWNER.search(preceding) or _JOKE.search(preceding):
+                continue
+            if _JOKE.search(following.split(",", maxsplit=1)[0]):
+                continue
+            if key == "profession" and "chuyển sang" in cue:
+                locations = find_known_locations(following)
+                if locations and locations[0][1] == 0:
+                    key = "location"
+            value = _asserted_value(key, following).strip(" \t,.:!?")
+            if not value or len(value) > 150:
+                continue
+            if key == "profession" and re.match(
+                r"(?:việc|code|bài|đồ án|dự án|thí nghiệm|chuyện|ở|sống|một (?:bài|dự án))\b",
+                value,
+                re.I,
+            ):
+                continue
+            if key == "interests" and "quan tâm" not in cue and not re.search(r",|\bvà\b", value, re.I):
+                continue
+            if key == "response_style":
+                value = re.sub(r"^(?:theo dạng|thành|theo|ngắn và)\s+", "", value, flags=re.I)
+                if re.search(r"\bngắn\b", value, re.I) and "ngắn gọn" not in value.casefold():
+                    value = f"ngắn gọn, {value}"
+                if not re.search(r"bullet|ngắn|gọn|chi tiết|ví dụ|cấu trúc", value, re.I):
                     continue
-                if key == "profession" and re.match(r"việc\b|code\b|ở\b|sống\b", value, re.I):
-                    continue
-                if key == "interests" and not (
-                    "quan tâm" in match.group().casefold()
-                    or re.search(r",|\bvà\b", value, re.IGNORECASE)
-                ):
-                    continue
-                if key == "response_style":
-                    value = re.sub(r"^(?:theo dạng|thành|theo|ngắn và)\s+", "", value, flags=re.I)
-                    if re.search(r"\bngắn\b", value, re.I) and "ngắn gọn" not in value.casefold():
-                        value = f"ngắn gọn, {value}"
-                    if not re.search(r"bullet|ngắn|gọn|chi tiết|ví dụ|cấu trúc", value, re.I):
-                        continue
-                updates[key] = value
+            updates[key] = value
     return updates
 
 
