@@ -77,17 +77,22 @@ class UserProfileStore:
 
 _SELF = r"(?:mình|tôi|em|tớ)"
 _QUESTION = re.compile(
-    r"\?|^(?:nếu|giả sử|có phải|đâu|tại sao|nhắc lại|tóm tắt|cho mình biết)\b|"
-    r"\b(?:là gì|ở đâu|tên gì|làm gì|con gì|phải không|đúng không|như thế nào|muốn hỏi)\b",
+    r"\?|^(?:nếu|giả sử|có phải|liệu|đâu|tại sao|nhắc lại|tóm tắt|cho mình biết)\b|"
+    r"\b(?:là gì|ở đâu|tên gì|làm gì|con gì|phải không|đúng không|như thế nào|muốn hỏi)\b|"
+    r"\b(?:à|hả|ư|nhỉ)\s*[.!]?$",
     re.IGNORECASE,
 )
 _OTHER_OWNER = re.compile(
     r"\b(?:bạn|anh|chị|con|đồng nghiệp|người yêu|sếp|bố|mẹ|chồng|vợ)\s+(?:của\s+)?$",
     re.IGNORECASE,
 )
-_JOKE = re.compile(r"\b(?:đùa thôi|đùa rằng|nói đùa|chỉ là câu đùa)\b", re.IGNORECASE)
+_JOKE = re.compile(
+    r"\b(?:đùa thôi|đùa rằng|đùa cho vui|nói đùa|nói vui thôi|giỡn thôi|chỉ là câu đùa)\b",
+    re.IGNORECASE,
+)
 _TEMPORARY_VISIT = re.compile(
-    r"\b(?:để\s+(?:đi\s+)?họp|đi họp|công tác|du lịch|dự hội)\b",
+    r"\b(?:để\s+(?:(?:đi|dự)\s+)?họp|để\s+(?:đi\s+)?(?:gặp|làm việc với)\s+(?:khách hàng|đối tác)"
+    r"|đi họp|công tác|du lịch|dự hội)\b",
     re.IGNORECASE,
 )
 _CLAUSE_BREAK = re.compile(

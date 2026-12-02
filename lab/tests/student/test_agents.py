@@ -60,13 +60,19 @@ def test_cross_session_recall(tmp_path: Path) -> None:
         agent.reply("reader", "old", greeting)
     advanced.reply("reader", "old", "Mình làm kỹ sư dữ liệu.")
     advanced.reply("reader", "old", "Mình ở Phan Thiết, giờ mình chuyển sang Quy Nhơn.")
+    corrected_profile = advanced.profile_store.read_text("reader")
     for noise in (
         "Hôm nay mình ở Hà Nội để họp.",
+        "Tôi ở Đà Lạt để dự họp.",
+        "Tôi đang ở Hà Nội hai ngày để gặp đối tác.",
+        "Mình đang ở Hà Nội à",
         "Mình đùa thôi, mình làm bác sĩ.",
+        "Mình nói vui thôi, mình đang làm bác sĩ.",
         "Bạn mình đang làm bác sĩ.",
         "Mình đang làm bài tập.",
     ):
         advanced.reply("reader", "old", noise)
+        assert advanced.profile_store.read_text("reader") == corrected_profile, noise
     advanced.reply("another", "old", "Mình tên là Ngọc Mai. Mình ở Vinh.")
     assert "Bảo Trâm" in baseline.reply("reader", "old", "Mình tên gì?")["response"]
     assert "Bảo Trâm" not in baseline.reply("reader", "new", "Mình tên gì?")["response"]
