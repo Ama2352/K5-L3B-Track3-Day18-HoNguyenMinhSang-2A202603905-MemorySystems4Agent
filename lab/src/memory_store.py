@@ -77,8 +77,8 @@ class UserProfileStore:
 
 _SELF = r"(?:mình|tôi|em|tớ)"
 _QUESTION = re.compile(
-    rf"\?|^(?:nếu|giả sử|có phải|đâu|tại sao)\b|"
-    rf"\b(?:là gì|ở đâu|tên gì|làm gì|phải không|như thế nào|muốn hỏi)\b",
+    r"\?|^(?:nếu|giả sử|có phải|đâu|tại sao|nhắc lại|tóm tắt|cho mình biết)\b|"
+    r"\b(?:là gì|ở đâu|tên gì|làm gì|con gì|phải không|như thế nào|muốn hỏi)\b",
     re.IGNORECASE,
 )
 _CLAUSE_BREAK = re.compile(
