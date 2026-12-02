@@ -2,6 +2,6 @@
 | Agent | Mode | Fresh-thread recall | Estimated prompt tokens | Provider input tokens | Seconds |
 |---|---|---:|---:|---:|---:|
 | Baseline | offline | 0.0 | 20 | — | 0.00 |
-| Baseline | live | 0.0 | 140 | 186 | 19.92 |
-| Advanced | offline | 1.0 | 44 | — | 0.06 |
-| Advanced | live | 1.0 | 204 | 296 | 8.46 |
+| Baseline | live | 0.0 | 140 | 186 | 4.06 |
+| Advanced | offline | 1.0 | 44 | — | 0.02 |
+| Advanced | live | 1.0 | 204 | 296 | 5.88 |

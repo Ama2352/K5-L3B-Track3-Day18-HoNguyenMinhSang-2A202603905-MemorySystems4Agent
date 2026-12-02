@@ -4,7 +4,7 @@
 
 - **Họ và tên** Hồ Nguyễn Minh Sang
 - **MSSV** 2A202603905
-- **Link repo và commit code đã chạy** Commit `c642fb3552d0f2d06f23d1e87d19083aacbf41fb`. [Repo GitHub](https://github.com/Ama2352/K5-L3B-Track3-Day18-HoNguyenMinhSang-2A202603905-MemorySystems4Agent)
+- **Link repo và commit code đã chạy** Commit `614df8cd215bf0347baa9fc2ad428590dde6458b`. [Repo GitHub](https://github.com/Ama2352/K5-L3B-Track3-Day18-HoNguyenMinhSang-2A202603905-MemorySystems4Agent)
 - **Python, hệ điều hành, lệnh cài đặt và chạy** Windows 11, Python 3.13.5, pytest 8.4.2, python-dotenv 1.0.1 và tabulate 0.9.0. Benchmark core ép offline, dùng ngưỡng compact mặc định 600 token ước lượng và giữ 4 message gần nhất.
 
 ```powershell
@@ -104,9 +104,9 @@ Cả hai agent dùng `LabConfig.model` để khởi tạo chat model khi chọn 
 | Agent | Mode | Fresh-thread recall | Estimated prompt tokens | Provider input tokens | Seconds |
 |---|---|---:|---:|---:|---:|
 | Baseline | offline | 0.0 | 20 | — | 0.00 |
-| Baseline | live | 0.0 | 140 | 186 | 19.92 |
-| Advanced | offline | 1.0 | 44 | — | 0.06 |
-| Advanced | live | 1.0 | 204 | 296 | 8.46 |
+| Baseline | live | 0.0 | 140 | 186 | 4.06 |
+| Advanced | offline | 1.0 | 44 | — | 0.02 |
+| Advanced | live | 1.0 | 204 | 296 | 5.88 |
 
 Lần chạy cục bộ không phát sinh phí API. Chi phí ở đây là tài nguyên máy và thời gian phản hồi. Thời gian trên là phép đo một lần và phụ thuộc việc model đã được nạp hay chưa. Với provider từ xa, hồ sơ và lịch sử được gửi vào prompt, có thể phát sinh phí token và rủi ro dữ liệu. Đối chứng chỉ dùng dữ liệu giả lập và xác nhận trên Ollama. [Log live](../../lab/results/bonus-live.txt)
 
@@ -132,7 +132,7 @@ $env:PROFILE_CONFIDENCE_THRESHOLD = '0.70'
 Codex hỗ trợ đối chiếu và hoàn thiện phần triển khai theo yêu cầu của từng checkpoint và rubric của lab. Tài liệu tham khảo gồm hợp đồng phép đo, hướng dẫn checkpoint, helper tiếng Việt và test có sẵn trong repo.
 
 - **Cách tự kiểm chứng và kết quả** Mình đã tự chạy thử bài lab. Các lệnh tái hiện ở đầu báo cáo kiểm tra file khóa, chạy test và chạy benchmark. Log lưu trong repo ghi nhận 27 test core và 9 test cá nhân pass, gồm 4 test của CP5 và 5 ca bonus. Lần kiểm chứng toàn bộ có 56 test pass và 39/39 file khóa khớp. Hai lần chạy benchmark trên state sạch cho kết quả giống nhau.
-- **Khó khăn khi thực hành** Cần phân biệt một fact bền vững với câu hỏi, lời đùa hoặc chuyến đi họp. Cụm “chuyển sang” cũng có thể chỉ đổi nơi ở hoặc đổi nghề. Test ngoài dataset kiểm tra hồ sơ trước và sau câu hỏi, đồng thời xác nhận Advanced đọc được giá trị mới sau khi tạo instance khác.
+- **Khó khăn khi thực hành** Cần phân biệt một fact bền vững với câu hỏi, lời đùa hoặc chuyến đi họp. Cụm “chuyển sang” cũng có thể chỉ đổi nơi ở hoặc đổi nghề. Test ngoài dataset đối chiếu hồ sơ sau từng câu gây nhiễu, gồm câu hỏi không có dấu hỏi, lời nói vui và chuyến đi gặp đối tác. Test cũng xác nhận Advanced đọc được giá trị mới sau khi tạo instance khác.
 - **Quyết định thiết kế có thể giải thích** Hồ sơ Markdown giữ giá trị hiện tại của từng trường, còn bản tóm tắt giữ thông tin theo thread. Khi hai nguồn mâu thuẫn, agent ưu tiên hồ sơ để dùng được lời đính chính mới nhất, kể cả khi lời đính chính đến từ thread khác. Cách này giúp tra cứu qua phiên mới, nhưng việc đưa hồ sơ vào mỗi lượt làm tăng prompt token trong các hội thoại ngắn.
 
 [Hợp đồng phép đo](../../docs/contracts.md) · [Hướng dẫn nộp](../../docs/SUBMISSION.md) · [Quy định](../../docs/RULES.md)

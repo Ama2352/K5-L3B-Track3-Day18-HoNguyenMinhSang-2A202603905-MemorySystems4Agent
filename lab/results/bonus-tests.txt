@@ -7,4 +7,4 @@ lab/tests/student/test_bonus.py::test_live_provider_context_and_force_offline PA
 lab/tests/student/test_bonus.py::test_failed_live_call_does_not_remember_unsent_turn[agent_baseline-BaselineAgent] PASSED
 lab/tests/student/test_bonus.py::test_failed_live_call_does_not_remember_unsent_turn[agent_advanced-AdvancedAgent] PASSED
 
-============================== 5 passed in 0.12s ==============================
+============================== 5 passed in 0.09s ==============================
